@@ -35,15 +35,32 @@ void skip_spaces(const char *exp, int *position)
         ++*position;
 }
 
-int extract_int(const char *exp, int *position)
+double extract_number(const char *exp, int *position)
 {
-    int value = 0;
+    double value = 0.0;
+    double fraction = 1.0;
+    int has_digits = 0;
 
     while (isdigit((unsigned char) exp[*position]))
     {
-        value = value * 10 + (exp[*position] - '0');
+        value = value * 10.0 + (exp[*position] - '0');
         ++*position;
+        has_digits = 1;
     }
+
+    if (exp[*position] == '.')
+    {
+        ++*position;
+        while (isdigit((unsigned char) exp[*position]))
+        {
+            fraction /= 10.0;
+            value += (exp[*position] - '0') * fraction;
+            ++*position;
+            has_digits = 1;
+        }
+    }
+
+    (void) has_digits; /* Element() so chama aqui quando ja viu digito/'.' */
     return value;
 }
 
@@ -93,10 +110,11 @@ ExpTree *Element(const char *exp, int *position)
         fprintf(stderr, "')' inesperado na posicao %d\n", *position);
         return NULL;
     }
-    else if (isdigit((unsigned char) exp[*position]))
+    else if (isdigit((unsigned char) exp[*position]) ||
+             (exp[*position] == '.' && isdigit((unsigned char) exp[*position + 1])))
     {
-        node = new_node(NODE_INTEGER);
-        node->value = extract_int(exp, position);
+        node = new_node(NODE_NUMBER);
+        node->value = extract_number(exp, position);
         return node;
     }
     else if (isalpha((unsigned char) exp[*position]) || exp[*position] == '_')
@@ -207,6 +225,13 @@ ExpTree *parse_expression(const char *exp, int *position)
     return tree;
 }
 
+static void print_number(double value)
+{
+    /* %g evita ".000000" em valores inteiros, mas preserva casas
+     * decimais quando existem (ate 10 digitos significativos). */
+    printf("%.10g", value);
+}
+
 void print_infix(const ExpTree *node)
 {
     if (!node || node->type == NODE_LAMBDA)
@@ -214,8 +239,8 @@ void print_infix(const ExpTree *node)
 
     switch (node->type)
     {
-    case NODE_INTEGER:
-        printf("%d", node->value);
+    case NODE_NUMBER:
+        print_number(node->value);
         break;
     case NODE_VARIABLE:
         printf("%s", node->name);
@@ -268,8 +293,10 @@ static void print_tree_indented(const ExpTree *node, int depth)
     case NODE_LAMBDA:
         printf("(vazio)\n");
         return;
-    case NODE_INTEGER:
-        printf("INTEIRO %d\n", node->value);
+    case NODE_NUMBER:
+        printf("NUMERO ");
+        print_number(node->value);
+        printf("\n");
         return;
     case NODE_VARIABLE:
         printf("VARIAVEL %s\n", node->name);
@@ -306,9 +333,10 @@ void free_tree(ExpTree *node)
     free(node);
 }
 
-int eval_tree(const ExpTree *node, const VarBinding *bindings, int nbindings, int *ok)
+double eval_tree(const ExpTree *node, const VarBinding *bindings, int nbindings, int *ok)
 {
-    int i, left, right;
+    int i;
+    double left, right;
 
     if (!node)
     {
@@ -321,7 +349,7 @@ int eval_tree(const ExpTree *node, const VarBinding *bindings, int nbindings, in
     case NODE_LAMBDA:
         return 0;
 
-    case NODE_INTEGER:
+    case NODE_NUMBER:
         return node->value;
 
     case NODE_VARIABLE:
@@ -352,7 +380,7 @@ int eval_tree(const ExpTree *node, const VarBinding *bindings, int nbindings, in
     case NODE_DIVISION:
         left = eval_tree(node->left, bindings, nbindings, ok);
         right = eval_tree(node->right, bindings, nbindings, ok);
-        if (right == 0)
+        if (right == 0.0)
         {
             fprintf(stderr, "Erro: divisao por zero\n");
             *ok = 0;
