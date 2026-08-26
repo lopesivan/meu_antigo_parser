@@ -30,6 +30,10 @@ RestOfMultiplication  -> vazio
 Element               -> numero | variavel | '(' Expression ')'
 ```
 
+`numero` aceita inteiros (`42`) e decimais (`3.14`, `.5`, `2.`).
+Internamente todo número é guardado como `double`, então `10/4`
+resulta em `2.5` em vez de truncar para `2`.
+
 Cada linha vira uma função: `Expression()`, `Addition()`,
 `RestOfAddition()`, `Multiplication()`, `RestOfMultiplication()` e
 `Element()`. `Element()` também usa duas funções auxiliares,
@@ -135,10 +139,11 @@ código de saída diferente de zero.
 
 - Reconhece `+`, `-`, `*` e `/` — sem potência, sem `-` unário (não dá
   para escrever `-5`, só `0-5`), sem módulo `%`.
-- Divisão é inteira (`int`) e por zero é tratada como erro de
-  avaliação (a árvore é montada normalmente, o erro só aparece ao
-  avaliar).
-- Números são inteiros (`int`), sem ponto flutuante.
+- Divisão por zero é tratada como erro de avaliação (a árvore é
+  montada normalmente, o erro só aparece ao avaliar).
+- Números são `double`; a impressão usa `%.10g`, que corta zeros à
+  direita mas pode mostrar notação científica para valores muito
+  grandes/pequenos.
 - Não há precedência configurável além da que já vem da gramática
   (multiplicação "mais presa" que adição, por construção da própria
   gramática).
