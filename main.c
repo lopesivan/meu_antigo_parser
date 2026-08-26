@@ -63,7 +63,7 @@ int main(int argc, char **argv)
     if (ok)
         printf("Resultado: %d\n", result);
     else
-        printf("Nao foi possivel avaliar a expressao (variavel(is) sem valor).\n");
+        printf("Nao foi possivel avaliar a expressao (ver mensagem de erro acima).\n");
 
     free_tree(tree);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
