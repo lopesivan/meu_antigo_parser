@@ -42,7 +42,7 @@
 typedef enum
 {
     NODE_LAMBDA,       /* nó vazio (produção "null" da gramática)      */
-    NODE_INTEGER,      /* folha: número inteiro                        */
+    NODE_NUMBER,       /* folha: número (inteiro ou com ponto decimal) */
     NODE_VARIABLE,     /* folha: nome de variável                      */
     NODE_ADDITION,     /* nó interno: left + right                     */
     NODE_SUBTRACTION,  /* nó interno: left - right                     */
@@ -53,7 +53,7 @@ typedef enum
 typedef struct ExpTree
 {
     NodeType type;
-    int value;              /* usado quando type == NODE_INTEGER       */
+    double value;           /* usado quando type == NODE_NUMBER        */
     char *name;             /* usado quando type == NODE_VARIABLE      */
     struct ExpTree *left;
     struct ExpTree *right;
@@ -73,8 +73,10 @@ ExpTree *Multiplication(const char *exp, int *position);
 ExpTree *RestOfMultiplication(const char *exp, int *position, ExpTree *left);
 ExpTree *Element(const char *exp, int *position);
 
-/* Utilitários de tokenização usados por Element(). */
-int extract_int(const char *exp, int *position);
+/* Utilitários de tokenização usados por Element(). extract_number
+ * aceita tanto inteiros ("42") quanto números com ponto decimal
+ * ("3.14", ".5", "2."). */
+double extract_number(const char *exp, int *position);
 char *extract_variable(const char *exp, int *position);
 void skip_spaces(const char *exp, int *position);
 
@@ -87,11 +89,11 @@ void free_tree(ExpTree *node);
 typedef struct
 {
     char *name;
-    int value;
+    double value;
 } VarBinding;
 
 /* Avalia a árvore. Se encontrar uma variável ausente de bindings,
  * escreve mensagem de erro em stderr e devolve 0 através de *ok. */
-int eval_tree(const ExpTree *node, const VarBinding *bindings, int nbindings, int *ok);
+double eval_tree(const ExpTree *node, const VarBinding *bindings, int nbindings, int *ok);
 
 #endif /* EXPTREE_H */
