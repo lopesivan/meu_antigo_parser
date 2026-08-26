@@ -14,14 +14,19 @@ função recebe a string de entrada e a posição atual de leitura, e
 devolve a árvore sintática correspondente ao pedaço que ela conseguiu
 reconhecer, avançando a posição.
 
-Para expressões como `(1+(3*4+x)*y)+1`, a gramática usada é:
+Para expressões como `(1+(3*4+x)*y)+1`, a gramática usada é (já
+estendida com `-` e `/`):
 
 ```
 Expression          -> Addition | vazio
 Addition             -> Multiplication RestOfAddition
-RestOfAddition        -> vazio | '+' Multiplication RestOfAddition
+RestOfAddition        -> vazio
+                        | '+' Multiplication RestOfAddition
+                        | '-' Multiplication RestOfAddition
 Multiplication        -> Element RestOfMultiplication
-RestOfMultiplication  -> vazio | '*' Element RestOfMultiplication
+RestOfMultiplication  -> vazio
+                        | '*' Element RestOfMultiplication
+                        | '/' Element RestOfMultiplication
 Element               -> numero | variavel | '(' Expression ')'
 ```
 
@@ -54,11 +59,12 @@ funciona para reconhecer a gramática, mas tem dois problemas:
 
 Nesta implementação, `RestOfAddition` e `RestOfMultiplication` recebem
 como parâmetro o nó já construído do lado esquerdo (`left`). Ao
-encontrar mais um `+`/`*`, criam o nó combinado e chamam a si mesmas
-de novo passando esse nó como novo `left`; ao não encontrar mais
-nada, simplesmente devolvem o acumulado. O resultado é uma árvore
-associada à esquerda (`(1+2)+3`), mais próxima de como um parser
-"de verdade" trataria também subtração e divisão no futuro.
+encontrar mais um `+`/`-` (ou `*`/`/`), criam o nó combinado com o
+tipo certo e chamam a si mesmas de novo passando esse nó como novo
+`left`; ao não encontrar mais nada, simplesmente devolvem o
+acumulado. O resultado é uma árvore associada à esquerda
+(`(10-3)-2`, não `10-(3-2)`), o que é obrigatório agora que `-` e `/`
+fazem parte da gramática (eles não são associativos).
 
 ## Arquivos
 
@@ -118,18 +124,20 @@ Se alguma variável usada na expressão não for passada como
 ```
 Erro: variavel 'x' sem valor definido
 ...
-Nao foi possivel avaliar a expressao (variavel(is) sem valor).
+Nao foi possivel avaliar a expressao (ver mensagem de erro acima).
 ```
 
 Erros de sintaxe (parênteses não fechados, caractere inesperado, etc.)
 são reportados com a posição onde ocorreram, e o programa termina com
 código de saída diferente de zero.
 
-## Limitações conhecidas (por design, fiel ao texto original)
+## Limitações conhecidas
 
-- Só reconhece `+` e `*` — sem `-`, `/`, potência, unário `-`, etc.
-  (mas a estrutura associada à esquerda facilita adicionar isso
-  depois).
+- Reconhece `+`, `-`, `*` e `/` — sem potência, sem `-` unário (não dá
+  para escrever `-5`, só `0-5`), sem módulo `%`.
+- Divisão é inteira (`int`) e por zero é tratada como erro de
+  avaliação (a árvore é montada normalmente, o erro só aparece ao
+  avaliar).
 - Números são inteiros (`int`), sem ponto flutuante.
 - Não há precedência configurável além da que já vem da gramática
   (multiplicação "mais presa" que adição, por construção da própria
