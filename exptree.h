@@ -4,13 +4,17 @@
  * Estrutura de dados da árvore de expressão (ExpTree) e protótipos
  * do parser descendente recursivo.
  *
- * Gramática reconhecida (a mesma do texto original):
+ * Gramática reconhecida (a do texto original, estendida com '-' e '/'):
  *
  *   Expression         -> Addition | vazio
  *   Addition            -> Multiplication RestOfAddition
- *   RestOfAddition      -> vazio | '+' Multiplication RestOfAddition
+ *   RestOfAddition      -> vazio
+ *                        | '+' Multiplication RestOfAddition
+ *                        | '-' Multiplication RestOfAddition
  *   Multiplication      -> Element RestOfMultiplication
- *   RestOfMultiplication-> vazio | '*' Element RestOfMultiplication
+ *   RestOfMultiplication-> vazio
+ *                        | '*' Element RestOfMultiplication
+ *                        | '/' Element RestOfMultiplication
  *   Element             -> numero | variavel | '(' Expression ')'
  *
  * Observação sobre RestOfAddition/RestOfMultiplication:
@@ -20,11 +24,10 @@
  *
  * ou seja, recursivas "à direita". Isso faz o parser aceitar a
  * gramática, mas monta a árvore associando a soma para a direita
- * (1+2)+3 vira 1+(2+3) na árvore), o que é semanticamente
- * inofensivo para + e * (são associativos), mas não generaliza
- * para operadores não-associativos como '-' e '/' e deixa a
- * implementação de RestOfAddition/RestOfMultiplication precisando
- * "empurrar" o nó já construído para dentro da recursão.
+ * (1+2)+3 vira 1+(2+3) na árvore). Para + e * isso é inofensivo
+ * (são associativos), mas para '-' e '/' muda o resultado
+ * ((1-2)-3 != 1-(2-3)), então a associatividade à esquerda deixou
+ * de ser só "mais elegante" e passou a ser necessária.
  *
  * Aqui a função Addition/Multiplication acumula o nó da esquerda e
  * passa para RestOfAddition/RestOfMultiplication, que decide se
@@ -42,7 +45,9 @@ typedef enum
     NODE_INTEGER,      /* folha: número inteiro                        */
     NODE_VARIABLE,     /* folha: nome de variável                      */
     NODE_ADDITION,     /* nó interno: left + right                     */
-    NODE_MULTIPLICATION/* nó interno: left * right                     */
+    NODE_SUBTRACTION,  /* nó interno: left - right                     */
+    NODE_MULTIPLICATION,/* nó interno: left * right                    */
+    NODE_DIVISION      /* nó interno: left / right                     */
 } NodeType;
 
 typedef struct ExpTree
