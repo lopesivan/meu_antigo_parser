@@ -121,10 +121,12 @@ ExpTree *Element(const char *exp, int *position)
 ExpTree *RestOfMultiplication(const char *exp, int *position, ExpTree *left)
 {
     ExpTree *node, *right;
+    NodeType type;
 
     skip_spaces(exp, position);
-    if (exp[*position] == '*')
+    if (exp[*position] == '*' || exp[*position] == '/')
     {
+        type = (exp[*position] == '*') ? NODE_MULTIPLICATION : NODE_DIVISION;
         ++*position;
         right = Element(exp, position);
         if (!right)
@@ -132,7 +134,7 @@ ExpTree *RestOfMultiplication(const char *exp, int *position, ExpTree *left)
             free_tree(left);
             return NULL;
         }
-        node = new_node(NODE_MULTIPLICATION);
+        node = new_node(type);
         node->left = left;
         node->right = right;
         return RestOfMultiplication(exp, position, node);
@@ -152,10 +154,12 @@ ExpTree *Multiplication(const char *exp, int *position)
 ExpTree *RestOfAddition(const char *exp, int *position, ExpTree *left)
 {
     ExpTree *node, *right;
+    NodeType type;
 
     skip_spaces(exp, position);
-    if (exp[*position] == '+')
+    if (exp[*position] == '+' || exp[*position] == '-')
     {
+        type = (exp[*position] == '+') ? NODE_ADDITION : NODE_SUBTRACTION;
         ++*position;
         right = Multiplication(exp, position);
         if (!right)
@@ -163,7 +167,7 @@ ExpTree *RestOfAddition(const char *exp, int *position, ExpTree *left)
             free_tree(left);
             return NULL;
         }
-        node = new_node(NODE_ADDITION);
+        node = new_node(type);
         node->left = left;
         node->right = right;
         return RestOfAddition(exp, position, node);
@@ -223,10 +227,24 @@ void print_infix(const ExpTree *node)
         print_infix(node->right);
         printf(")");
         break;
+    case NODE_SUBTRACTION:
+        printf("(");
+        print_infix(node->left);
+        printf("-");
+        print_infix(node->right);
+        printf(")");
+        break;
     case NODE_MULTIPLICATION:
         printf("(");
         print_infix(node->left);
         printf("*");
+        print_infix(node->right);
+        printf(")");
+        break;
+    case NODE_DIVISION:
+        printf("(");
+        print_infix(node->left);
+        printf("/");
         print_infix(node->right);
         printf(")");
         break;
@@ -259,8 +277,14 @@ static void print_tree_indented(const ExpTree *node, int depth)
     case NODE_ADDITION:
         printf("+\n");
         break;
+    case NODE_SUBTRACTION:
+        printf("-\n");
+        break;
     case NODE_MULTIPLICATION:
         printf("*\n");
+        break;
+    case NODE_DIVISION:
+        printf("/\n");
         break;
     }
     print_tree_indented(node->left, depth + 1);
@@ -315,10 +339,26 @@ int eval_tree(const ExpTree *node, const VarBinding *bindings, int nbindings, in
         right = eval_tree(node->right, bindings, nbindings, ok);
         return left + right;
 
+    case NODE_SUBTRACTION:
+        left = eval_tree(node->left, bindings, nbindings, ok);
+        right = eval_tree(node->right, bindings, nbindings, ok);
+        return left - right;
+
     case NODE_MULTIPLICATION:
         left = eval_tree(node->left, bindings, nbindings, ok);
         right = eval_tree(node->right, bindings, nbindings, ok);
         return left * right;
+
+    case NODE_DIVISION:
+        left = eval_tree(node->left, bindings, nbindings, ok);
+        right = eval_tree(node->right, bindings, nbindings, ok);
+        if (right == 0)
+        {
+            fprintf(stderr, "Erro: divisao por zero\n");
+            *ok = 0;
+            return 0;
+        }
+        return left / right;
     }
     *ok = 0;
     return 0;
