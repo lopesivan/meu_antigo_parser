@@ -22,7 +22,8 @@ int main(int argc, char **argv)
     ExpTree *tree;
     VarBinding bindings[MAX_BINDINGS];
     int nbindings = 0;
-    int i, ok, result;
+    int i, ok;
+    double result;
 
     if (argc < 2)
     {
@@ -40,7 +41,7 @@ int main(int argc, char **argv)
         }
         *eq = '\0';
         bindings[nbindings].name = argv[i];
-        bindings[nbindings].value = atoi(eq + 1);
+        bindings[nbindings].value = atof(eq + 1);
         ++nbindings;
     }
 
@@ -61,7 +62,7 @@ int main(int argc, char **argv)
     ok = 1;
     result = eval_tree(tree, bindings, nbindings, &ok);
     if (ok)
-        printf("Resultado: %d\n", result);
+        printf("Resultado: %.10g\n", result);
     else
         printf("Nao foi possivel avaliar a expressao (ver mensagem de erro acima).\n");
 
