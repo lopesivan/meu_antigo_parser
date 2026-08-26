@@ -1,7 +1,7 @@
 CC      := gcc
 CFLAGS  := -std=c11 -Wall -Wextra -g
 TARGET  := parser
-OBJS    := main.o exptree.o
+OBJS    := main.o exptree.o gen_decnumber.o
 
 GREEN  := \033[0;32m
 YELLOW := \033[0;33m
@@ -15,7 +15,7 @@ $(TARGET): $(OBJS)
 	@echo "$(GREEN)[LINK]$(RESET) $@"
 	@$(CC) $(CFLAGS) -o $@ $(OBJS)
 
-%.o: %.c exptree.h
+%.o: %.c exptree.h gen_decnumber.h
 	@echo "$(YELLOW)[CC]$(RESET) $<"
 	@$(CC) $(CFLAGS) -c $< -o $@
 
