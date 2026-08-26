@@ -76,6 +76,11 @@ fazem parte da gramática (eles não são associativos).
   protótipos de todas as funções do parser.
 - `exptree.c` — implementação do parser, impressão da árvore
   (indentada e em infixa), avaliação numérica e liberação de memória.
+- `gen_decnumber.h` / `gen_decnumber.c` — back-end alternativo que,
+  em vez de calcular, imprime a sequência de chamadas
+  `decNumberFromString`/`decNumberAdd`/`decNumberMultiply` que a
+  biblioteca [decNumber](https://speleotrove.com/decimal/decnumber.html)
+  precisaria executar para chegar ao resultado (ver seção abaixo).
 - `main.c` — programa de linha de comando.
 - `Makefile` — compilação com saída colorida.
 
@@ -134,6 +139,33 @@ Nao foi possivel avaliar a expressao (ver mensagem de erro acima).
 Erros de sintaxe (parênteses não fechados, caractere inesperado, etc.)
 são reportados com a posição onde ocorreram, e o programa termina com
 código de saída diferente de zero.
+
+## Gerando um plano de chamadas decNumber (sem calcular)
+
+A mesma árvore que `eval_tree()` usa para calcular com `double` pode
+alimentar um back-end diferente: em vez de somar/multiplicar de
+verdade, `generate_decnumber_plan()` percorre a árvore na mesma
+ordem (pós-ordem: filhos antes do pai) e imprime a sequência de
+chamadas que a biblioteca decNumber (ver `quad_dec.c`) precisaria
+fazer para chegar ao resultado — sem nunca calcular nada em C. É o
+mesmo princípio de um compilador: uma AST única, múltiplos back-ends
+(aqui, "calcular com double" e "gerar chamadas decNumber").
+
+```sh
+./parser --decnumber "(1+(3*4+x)*y)+1"
+```
+
+Cada nó recebe uma variável `nN` (na ordem em que seria avaliado);
+números viram `decNumberFromString(&nN, "valor", &set)`; `+`/`*`
+viram `decNumberAdd`/`decNumberMultiply` usando os nomes já
+atribuídos aos filhos. Variáveis (`x`, `y`, ...) geram um
+`decNumberFromString` com um comentário indicando que o valor real
+precisa ser preenchido por quem for de fato executar o plano.
+
+Nesta versão o gerador só entende `+` e `*` (os mesmos operadores do
+texto original). Se a expressão usar `-` ou `/`, ele avisa em stderr
+e devolve código de saída diferente de zero, sem imprimir um plano
+incompleto/errado.
 
 ## Limitações conhecidas
 
